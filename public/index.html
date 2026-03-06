@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>WebSDR Local</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            font-family: system-ui, sans-serif;
+            background: #111827;
+            color: #e5e7eb;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+            gap: 1.2rem;
+            min-height: 100vh
+        }
+
+        h1 {
+            color: #93c5fd;
+            letter-spacing: 3px;
+            font-size: 1.3rem;
+            text-transform: uppercase
+        }
+
+        .card {
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 10px;
+            padding: 1.2rem 1.5rem;
+            width: 100%;
+            max-width: 520px
+        }
+
+        .card h2 {
+            font-size: .7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #6366f1;
+            margin-bottom: .9rem
+        }
+
+        /* freq */
+        .freq-wrap {
+            display: flex;
+            align-items: center;
+            gap: .6rem
+        }
+
+        #freqInput {
+            flex: 1;
+            font-size: 1.9rem;
+            font-weight: 700;
+            text-align: right;
+            background: #0f172a;
+            color: #7dd3fc;
+            border: 1px solid #374151;
+            border-radius: 6px;
+            padding: .3rem .7rem;
+            letter-spacing: 1px
+        }
+
+        #freqInput:focus {
+            outline: none;
+            border-color: #6366f1
+        }
+
+        .unit {
+            color: #6b7280;
+            flex-shrink: 0
+        }
+
+        .steps {
+            display: flex;
+            gap: .35rem;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            margin-top: .6rem
+        }
+
+        .steps button,
+        .btn {
+            background: #374151;
+            color: #93c5fd;
+            border: none;
+            border-radius: 5px;
+            padding: .3rem .7rem;
+            cursor: pointer;
+            font-size: .78rem;
+            font-weight: 600
+        }
+
+        .steps button:hover,
+        .btn:hover {
+            background: #6366f1;
+            color: #fff
+        }
+
+        /* mode */
+        .modes {
+            display: flex;
+            gap: .5rem;
+            flex-wrap: wrap
+        }
+
+        .mode {
+            flex: 1;
+            min-width: 56px;
+            text-align: center;
+            padding: .55rem .3rem;
+            background: #374151;
+            color: #93c5fd;
+            border: 1px solid #4b5563;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: .82rem;
+            font-weight: 600
+        }
+
+        .mode:hover {
+            background: #4b5563
+        }
+
+        .mode.on {
+            background: #6366f1;
+            color: #fff;
+            border-color: #818cf8
+        }
+
+        /* vol */
+        .vol-row {
+            display: flex;
+            align-items: center;
+            gap: .8rem
+        }
+
+        #vol {
+            flex: 1;
+            accent-color: #6366f1;
+            cursor: pointer
+        }
+
+        #muteBtn.muted {
+            background: #7f1d1d;
+            color: #fca5a5;
+            border-color: #ef4444
+        }
+
+        /* smeter */
+        .meter-bg {
+            background: #0f172a;
+            border-radius: 4px;
+            height: 12px;
+            overflow: hidden;
+            margin-top: .6rem
+        }
+
+        #smeterFill {
+            height: 100%;
+            width: 0;
+            background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+            transition: width .1s
+        }
+
+        #smeterVal {
+            font-size: .7rem;
+            color: #6b7280;
+            text-align: right;
+            margin-top: .3rem
+        }
+
+        /* status */
+        .status {
+            display: flex;
+            gap: 1rem;
+            font-size: .72rem;
+            color: #6b7280;
+            flex-wrap: wrap
+        }
+
+        .status span {
+            display: flex;
+            align-items: center;
+            gap: .3rem
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #374151;
+            flex-shrink: 0
+        }
+
+        .dot.g {
+            background: #22c55e
+        }
+
+        .dot.r {
+            background: #ef4444
+        }
+
+        .dot.a {
+            background: #f59e0b
+        }
+
+        /* overlay */
+        #overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 99
+        }
+
+        #overlay.gone {
+            display: none
+        }
+
+        #startBtn {
+            background: #6366f1;
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            padding: 1.1rem 2.5rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 0 40px #6366f166
+        }
+
+        #startBtn:hover {
+            background: #4f46e5
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="overlay">
+        <button id="startBtn">▶ Start Listening</button>
+    </div>
+
+    <h1>WebSDR Local</h1>
+
+    <div class="card">
+        <h2>Frequency</h2>
+        <div class="freq-wrap">
+            <input id="freqInput" type="number" step="0.001" value="7100.000" min="0" max="30000">
+            <span class="unit">kHz</span>
+        </div>
+        <div class="steps">
+            <button onclick="step(-100)">−100</button>
+            <button onclick="step(-10)">−10</button>
+            <button onclick="step(-1)">−1</button>
+            <button onclick="step(-0.1)">−0.1</button>
+            <button onclick="step(0.1)">+0.1</button>
+            <button onclick="step(1)">+1</button>
+            <button onclick="step(10)">+10</button>
+            <button onclick="step(100)">+100</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Mode</h2>
+        <div class="modes">
+            <div class="mode on" data-mod="lsb" data-lo="-2.7" data-hi="-0.3" onclick="setMode(this)">LSB</div>
+            <div class="mode" data-mod="usb" data-lo="0.3" data-hi="2.7" onclick="setMode(this)">USB</div>
+            <div class="mode" data-mod="am" data-lo="-4.5" data-hi="4.5" onclick="setMode(this)">AM</div>
+            <div class="mode" data-mod="fm" data-lo="-5" data-hi="5" onclick="setMode(this)">FM</div>
+            <div class="mode" data-mod="cw" data-lo="-0.95" data-hi="-0.55" onclick="setMode(this)">CW</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Audio</h2>
+        <div class="vol-row">
+            <span style="font-size:.78rem;color:#6b7280;flex-shrink:0">Vol</span>
+            <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" oninput="setVol(+this.value)">
+            <button id="muteBtn" class="btn" onclick="toggleMute()">Mute</button>
+        </div>
+        <div class="meter-bg">
+            <div id="smeterFill"></div>
+        </div>
+        <div id="smeterVal">— dBm</div>
+    </div>
+
+    <div class="card">
+        <h2>Filter</h2>
+        <div class="vol-row">
+            <span style="font-size:.78rem;color:#6b7280;flex-shrink:0">BW</span>
+            <input id="bandwidth" type="range" min="100" max="8000" step="100" value="8000" oninput="setBandwidth(+this.value)">
+            <span id="bandwidthVal" style="font-size:.78rem;color:#6b7280;flex-shrink:0;min-width:45px;text-align:right">8000 Hz</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Status</h2>
+        <div class="status">
+            <span><span id="dot" class="dot"></span>WebSocket</span>
+            <span id="srSpan">— Hz</span>
+            <span id="bufSpan">buf: —</span>
+            <span id="clientSpan">— clients</span>
+        </div>
+    </div>
+
+    <script>
+        // ── Audio engine ───────────────────────────────────────────────────────────
+        let ctx, gain, sampleRate = 8000;
+        let nextTime = 0, started = false, muted = false, vol = 0.8;
+        const PRE = 0.25; // seconds to prebuffer before starting playback
+
+        function initAudio() {
+            ctx = new AudioContext();
+            gain = ctx.createGain();
+            gain.gain.value = vol;
+            gain.connect(ctx.destination);
+            nextTime = ctx.currentTime + PRE;
+        }
+
+        // Scale factor: original float values are in roughly ±32768 range (same as
+        // the ulaw table values), so divide by 32768 to get Web Audio's -1..+1 range.
+        const PCM_SCALE = 1 / 32768;
+
+        function resampleAudio(raw, fromRate, toRate) {
+            const ratio = fromRate / toRate;
+            const outLen = Math.ceil(raw.length / ratio);
+            const out = new Float32Array(outLen);
+            for (let i = 0; i < outLen; i++) {
+                const srcIdx = i * ratio;
+                const idx = Math.floor(srcIdx);
+                const frac = srcIdx - idx;
+                const s0 = raw[idx] || 0;
+                const s1 = raw[idx + 1] || 0;
+                out[i] = s0 * (1 - frac) + s1 * frac;
+            }
+            return out;
+        }
+
+        function schedulePCM(ab) {
+            // ab is ArrayBuffer of Float32 — decoder emits same scale as original
+            const raw = new Float32Array(ab);
+            const resampled = resampleAudio(raw, sampleRate, ctx.sampleRate);
+            const n = resampled.length;
+            const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < n; i++) ch[i] = resampled[i] * PCM_SCALE;
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(gain);
+            const now = ctx.currentTime;
+            if (nextTime < now) nextTime = now + PRE;
+            src.start(nextTime);
+            nextTime += n / ctx.sampleRate;
+            document.getElementById('bufSpan').textContent =
+                'buf: ' + Math.max(0, ((nextTime - ctx.currentTime) * 1000) | 0) + ' ms';
+        }
+
+        // ── WebSocket ──────────────────────────────────────────────────────────────
+        let ws;
+        function connect() {
+            ws = new WebSocket(`ws://${location.host}/audio`);
+            ws.binaryType = 'arraybuffer';
+            ws.onopen = () => setDot('g');
+            ws.onclose = () => { setDot('r'); setTimeout(connect, 3000); };
+            ws.onerror = () => setDot('a');
+            ws.onmessage = ({ data }) => {
+                if (typeof data === 'string') {
+                    const m = JSON.parse(data);
+                    if (m.type === 'samplerate') {
+                        sampleRate = m.samplerate;
+                        document.getElementById('srSpan').textContent = sampleRate + ' Hz';
+                        // Reset scheduling on rate change
+                        started = false; nextTime = ctx ? ctx.currentTime + PRE : 0;
+                    }
+                    if (m.type === 'smeter') {
+                        const dbm = (m.value / 1000 - 127).toFixed(1);
+                        const pct = Math.min(100, Math.max(0, (m.value / 12760) * 100));
+                        document.getElementById('smeterFill').style.width = pct + '%';
+                        document.getElementById('smeterVal').textContent = dbm + ' dBm';
+                    }
+                    if (m.type === 'bandwidth') {
+                        document.getElementById('bandwidth').value = m.bandwidth;
+                        document.getElementById('bandwidthVal').textContent = m.bandwidth + ' Hz';
+                    }
+                    return;
+                }
+                if (!muted) schedulePCM(data);
+            };
+        }
+
+        // ── Controls ───────────────────────────────────────────────────────────────
+        let lo = -2.7, hi = -0.3, mod = 'lsb';
+
+        function tune() {
+            const freq = +document.getElementById('freqInput').value;
+            if (freq > 0) post({ freq, lo, hi, mod });
+        }
+        function step(d) {
+            const inp = document.getElementById('freqInput');
+            inp.value = (+inp.value + d).toFixed(3);
+            tune();
+        }
+        function setMode(el) {
+            document.querySelectorAll('.mode').forEach(e => e.classList.remove('on'));
+            el.classList.add('on');
+            mod = el.dataset.mod; lo = +el.dataset.lo; hi = +el.dataset.hi;
+            const freq = +document.getElementById('freqInput').value;
+            post({ freq, lo, hi, mod });
+        }
+        function setVol(v) { vol = v; if (gain) gain.gain.value = muted ? 0 : v; }
+        function toggleMute() {
+            muted = !muted;
+            const b = document.getElementById('muteBtn');
+            b.textContent = muted ? 'Unmute' : 'Mute';
+            b.classList.toggle('muted', muted);
+            if (gain) gain.gain.value = muted ? 0 : vol;
+        }
+        function setBandwidth(hz) {
+            document.getElementById('bandwidthVal').textContent = hz + ' Hz';
+            post({ bandwidth: hz });
+        }
+
+        document.getElementById('freqInput').addEventListener('change', tune);
+        document.getElementById('freqInput').addEventListener('keydown', e => { if (e.key === 'Enter') tune(); });
+
+        function post(body) {
+            fetch('/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        }
+
+        function setDot(cls) {
+            const d = document.getElementById('dot');
+            d.className = 'dot ' + cls;
+        }
+
+        // Poll client count
+        setInterval(async () => {
+            try {
+                const d = await (await fetch('/status')).json();
+                document.getElementById('clientSpan').textContent = d.clients + ' clients';
+            } catch (_) { }
+        }, 5000);
+
+        // ── Start button ───────────────────────────────────────────────────────────
+        document.getElementById('startBtn').onclick = () => {
+            initAudio();
+            connect();
+            document.getElementById('overlay').classList.add('gone');
+        };
+    </script>
+</body>
+
+</html>
